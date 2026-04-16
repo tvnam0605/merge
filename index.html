@@ -569,14 +569,14 @@
       </div>
       <div>
         <span class="header-title">Excel Merger</span>
-        <span class="header-sub">· Gộp file Excel trực tuyến</span>
+        <span class="header-sub">· Gộp file miễn phí, không lưu dữ liệu</span>
       </div>
     </div>
   </header>
 
   <div class="hero">
-    <h1>Gộp nhiều file Excel<br><span>thành một — ngay trong trình duyệt</span></h1>
-    <p>Upload nhiều file .xlsx cùng cấu trúc, chọn tùy chọn gộp và tải về tức thì.</p>
+    <h1>Gộp nhiều file Excel<br><span>thành một file</span></h1>
+    <p>Upload nhiều file .xlsx cùng cấu trúc, chọn tùy chọn gộp và tải về.</p>
   </div>
 
   <main>
@@ -592,7 +592,7 @@
         </svg>
       </div>
       <h3>Kéo & thả file vào đây</h3>
-      <p>hoặc <strong>nhấn để chọn file</strong> · Hỗ trợ .xlsx, .xls, .csv · Không giới hạn số lượng</p>
+      <p>hoặc <strong>nhấn để chọn file</strong> · Hỗ trợ .xlsx, .xls, .csv</p>
     </div>
 
     <div id="fileList" class="file-list"></div>
@@ -821,38 +821,57 @@
       await new Promise(r => setTimeout(r, 50));
 
       try {
-        let merged = [];
-        let headerRow = null;
-
-        ready.forEach((entry, idx) => {
-          if (idx === 0 && keepHeader) {
-            headerRow = addSource ? [...entry.headers, 'Nguồn file'] : [...entry.headers];
-          }
-          const rows = entry.data.map(row => {
-            const r = [...row];
-            if (addSource) r.push(entry.name);
-            return r;
-          });
-          merged.push(...rows);
-        });
-
-        const finalData = keepHeader && headerRow ? [headerRow, ...merged] : merged;
-
         const wb = XLSX.utils.book_new();
-        const ws = XLSX.utils.aoa_to_sheet(finalData);
+        const ws = {};
+        let rowIdx = 0;
+        let headerRow = null;
+        let totalMerged = 0;
 
-        // Style header row width
-        ws['!cols'] = headerRow
-          ? headerRow.map(h => ({ wch: Math.max(12, String(h).length + 4) }))
-          : [];
+        // Write row helper
+        function writeRow(rowArr, ri) {
+          rowArr.forEach((val, ci) => {
+            const cellRef = XLSX.utils.encode_cell({ r: ri, c: ci });
+            const t = (typeof val === 'number') ? 'n' : (val instanceof Date) ? 'd' : 's';
+            ws[cellRef] = { v: val, t };
+          });
+        }
+
+        for (let i = 0; i < ready.length; i++) {
+          const entry = ready[i];
+          document.getElementById('overlay-text').textContent =
+            `Đang xử lý file ${i + 1}/${ready.length}: ${entry.name}`;
+          await new Promise(r => setTimeout(r, 0)); // yield to UI
+
+          if (i === 0 && keepHeader) {
+            headerRow = addSource ? [...entry.headers, 'Nguồn file'] : [...entry.headers];
+            writeRow(headerRow, rowIdx++);
+          }
+
+          for (const row of entry.data) {
+            const r = addSource ? [...row, entry.name] : [...row];
+            writeRow(r, rowIdx++);
+            totalMerged++;
+          }
+        }
+
+        // Set sheet range
+        const numCols = headerRow
+          ? headerRow.length
+          : (ready[0] ? ready[0].headers.length + (addSource ? 1 : 0) : 1);
+        ws['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: rowIdx - 1, c: numCols - 1 } });
+
+        // Column widths
+        if (headerRow) {
+          ws['!cols'] = headerRow.map(h => ({ wch: Math.max(12, String(h).length + 4) }));
+        }
 
         XLSX.utils.book_append_sheet(wb, ws, sheetName);
 
-        const ts = new Date().toISOString().slice(0,10);
+        const ts = new Date().toISOString().slice(0, 10);
         XLSX.writeFile(wb, `merged_${ts}.xlsx`);
 
         overlay.classList.remove('show');
-        showToast(`✓ Đã gộp ${ready.length} file · ${merged.length.toLocaleString()} dòng dữ liệu`, 'success');
+        showToast(`✓ Đã gộp ${ready.length} file · ${totalMerged.toLocaleString()} dòng dữ liệu`, 'success');
       } catch (err) {
         overlay.classList.remove('show');
         showToast('Lỗi khi gộp: ' + err.message, 'error');
