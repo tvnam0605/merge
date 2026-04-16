@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Excel Merger — Gộp file Excel</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --white: #ffffff;
+      --gray-50: #f8f9fb;
+      --gray-100: #f0f2f5;
+      --gray-200: #e4e7ed;
+      --gray-400: #9ba3b0;
+      --gray-600: #5c6370;
+      --gray-800: #1e2330;
+      --green-50: #edfaf5;
+      --green-400: #22c27a;
+      --green-600: #16a066;
+      --blue-50: #eef4ff;
+      --blue-400: #4f81f5;
+      --blue-600: #2d60e8;
+      --red-50: #fff0f0;
+      --red-400: #f55a5a;
+      --amber-50: #fffbeb;
+      --amber-400: #f5a623;
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+      --shadow-md: 0 4px 12px rgba(0,0,0,0.08), 0 2px 4px rgba(0,0,0,0.04);
+      --shadow-lg: 0 12px 32px rgba(0,0,0,0.1), 0 4px 8px rgba(0,0,0,0.05);
+      --radius: 12px;
+      --radius-sm: 8px;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: var(--gray-50);
+      color: var(--gray-800);
+      min-height: 100vh;
+      padding: 0 0 80px;
+    }
+
+    /* Header */
+    header {
+      background: var(--white);
+      border-bottom: 1px solid var(--gray-200);
+      padding: 0 24px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .header-inner {
+      max-width: 900px;
+      margin: 0 auto;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-icon {
+      width: 36px;
+      height: 36px;
+      background: linear-gradient(135deg, #22c27a 0%, #16a066 100%);
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .logo-icon svg { width: 20px; height: 20px; }
+
+    .header-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--gray-800);
+    }
+
+    .header-sub {
+      font-size: 13px;
+      color: var(--gray-400);
+      margin-left: 4px;
+    }
+
+    /* Hero */
+    .hero {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 48px 24px 32px;
+    }
+
+    .hero h1 {
+      font-size: 32px;
+      font-weight: 600;
+      color: var(--gray-800);
+      line-height: 1.2;
+      margin-bottom: 10px;
+    }
+
+    .hero h1 span {
+      color: var(--green-600);
+    }
+
+    .hero p {
+      font-size: 15px;
+      color: var(--gray-600);
+      max-width: 520px;
+    }
+
+    /* Main layout */
+    main {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Drop zone */
+    .drop-zone {
+      background: var(--white);
+      border: 2px dashed var(--gray-200);
+      border-radius: var(--radius);
+      padding: 48px 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+    }
+
+    .drop-zone:hover, .drop-zone.drag-over {
+      border-color: var(--green-400);
+      background: var(--green-50);
+    }
+
+    .drop-zone input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+    }
+
+    .drop-icon {
+      width: 56px;
+      height: 56px;
+      background: var(--gray-100);
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 16px;
+    }
+
+    .drop-zone:hover .drop-icon, .drop-zone.drag-over .drop-icon {
+      background: var(--green-50);
+    }
+
+    .drop-zone h3 {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--gray-800);
+      margin-bottom: 6px;
+    }
+
+    .drop-zone p {
+      font-size: 14px;
+      color: var(--gray-400);
+    }
+
+    .drop-zone p strong {
+      color: var(--green-600);
+    }
+
+    /* Options bar */
+    .options-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 20px 0;
+      flex-wrap: wrap;
+    }
+
+    .option-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--white);
+      border: 1px solid var(--gray-200);
+      border-radius: 100px;
+      padding: 6px 14px;
+      font-size: 13px;
+      color: var(--gray-600);
+      cursor: pointer;
+      transition: all 0.15s;
+      user-select: none;
+    }
+
+    .option-chip input[type="checkbox"] { display: none; }
+
+    .option-chip .dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 1.5px solid var(--gray-300);
+      background: var(--white);
+      flex-shrink: 0;
+      transition: all 0.15s;
+    }
+
+    .option-chip.checked {
+      background: var(--green-50);
+      border-color: var(--green-400);
+      color: var(--green-600);
+    }
+
+    .option-chip.checked .dot {
+      background: var(--green-400);
+      border-color: var(--green-400);
+    }
+
+    /* File list */
+    .file-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 24px 0;
+    }
+
+    .file-card {
+      background: var(--white);
+      border: 1px solid var(--gray-200);
+      border-radius: var(--radius-sm);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: var(--shadow-sm);
+      animation: slideIn 0.2s ease;
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .file-icon {
+      width: 38px;
+      height: 38px;
+      background: var(--green-50);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 18px;
+    }
+
+    .file-info { flex: 1; min-width: 0; }
+
+    .file-name {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--gray-800);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .file-meta {
+      display: flex;
+      gap: 12px;
+      margin-top: 2px;
+    }
+
+    .file-meta span {
+      font-size: 12px;
+      color: var(--gray-400);
+    }
+
+    .file-status {
+      font-size: 12px;
+      padding: 3px 9px;
+      border-radius: 100px;
+      font-weight: 500;
+      flex-shrink: 0;
+    }
+
+    .file-status.loading {
+      background: var(--amber-50);
+      color: var(--amber-400);
+    }
+
+    .file-status.ready {
+      background: var(--green-50);
+      color: var(--green-600);
+    }
+
+    .file-status.error {
+      background: var(--red-50);
+      color: var(--red-400);
+    }
+
+    .file-remove {
+      width: 28px;
+      height: 28px;
+      border: none;
+      background: none;
+      cursor: pointer;
+      border-radius: 6px;
+      color: var(--gray-400);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s;
+      flex-shrink: 0;
+    }
+
+    .file-remove:hover {
+      background: var(--red-50);
+      color: var(--red-400);
+    }
+
+    /* Progress bar */
+    .progress-bar-wrap {
+      background: var(--gray-100);
+      border-radius: 100px;
+      height: 4px;
+      margin-top: 6px;
+      overflow: hidden;
+      display: none;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: var(--green-400);
+      border-radius: 100px;
+      transition: width 0.3s;
+      width: 0%;
+    }
+
+    /* Stats */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin: 24px 0;
+    }
+
+    .stat-card {
+      background: var(--white);
+      border: 1px solid var(--gray-200);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--gray-400);
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 22px;
+      font-weight: 600;
+      color: var(--gray-800);
+    }
+
+    .stat-value.green { color: var(--green-600); }
+
+    /* Action row */
+    .action-row {
+      display: flex;
+      gap: 12px;
+      margin-top: 24px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 11px 22px;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.15s;
+      border: none;
+    }
+
+    .btn-primary {
+      background: var(--green-600);
+      color: white;
+      box-shadow: 0 2px 8px rgba(22, 160, 102, 0.3);
+    }
+
+    .btn-primary:hover { background: var(--green-400); transform: translateY(-1px); }
+    .btn-primary:active { transform: translateY(0); }
+
+    .btn-primary:disabled {
+      background: var(--gray-200);
+      color: var(--gray-400);
+      box-shadow: none;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-secondary {
+      background: var(--white);
+      color: var(--gray-600);
+      border: 1px solid var(--gray-200);
+    }
+
+    .btn-secondary:hover {
+      background: var(--gray-50);
+      border-color: var(--gray-400);
+    }
+
+    .btn-danger {
+      background: var(--white);
+      color: var(--red-400);
+      border: 1px solid var(--gray-200);
+    }
+
+    .btn-danger:hover { background: var(--red-50); border-color: var(--red-400); }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      bottom: 28px;
+      right: 28px;
+      padding: 12px 18px;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-weight: 500;
+      color: white;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      box-shadow: var(--shadow-lg);
+      z-index: 1000;
+      animation: toastIn 0.25s ease;
+    }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    #toast.success { background: var(--green-600); display: flex; }
+    #toast.error { background: var(--red-400); display: flex; }
+    #toast.info { background: var(--blue-600); display: flex; }
+
+    /* Empty state */
+    .empty-hint {
+      text-align: center;
+      padding: 48px 0;
+      color: var(--gray-400);
+      font-size: 14px;
+    }
+
+    /* Sheet name input */
+    .sheet-input-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .sheet-input-row label {
+      font-size: 13px;
+      color: var(--gray-600);
+      white-space: nowrap;
+    }
+
+    .sheet-input-row input {
+      flex: 1;
+      max-width: 240px;
+      padding: 7px 12px;
+      font-size: 13px;
+      font-family: inherit;
+      border: 1px solid var(--gray-200);
+      border-radius: var(--radius-sm);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .sheet-input-row input:focus { border-color: var(--green-400); }
+
+    /* Section title */
+    .section-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--gray-400);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    /* Divider */
+    hr { border: none; border-top: 1px solid var(--gray-200); margin: 28px 0; }
+
+    /* Spinner */
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    /* Progress overlay */
+    #overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(255,255,255,0.9);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      z-index: 200;
+    }
+
+    #overlay.show { display: flex; }
+
+    #overlay-text {
+      font-size: 15px;
+      color: var(--gray-600);
+      font-weight: 500;
+    }
+
+    .big-spinner {
+      width: 40px;
+      height: 40px;
+      border: 3px solid var(--gray-200);
+      border-top-color: var(--green-400);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @media (max-width: 600px) {
+      .hero h1 { font-size: 24px; }
+      .stats-row { grid-template-columns: 1fr 1fr; }
+      .action-row { flex-direction: column; }
+      .btn { width: 100%; justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-inner">
+      <div class="logo-icon">
+        <svg viewBox="0 0 20 20" fill="none">
+          <rect x="3" y="2" width="14" height="16" rx="2" fill="rgba(255,255,255,0.25)" stroke="white" stroke-width="1.5"/>
+          <path d="M6 7h8M6 10h8M6 13h5" stroke="white" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div>
+        <span class="header-title">Excel Merger</span>
+        <span class="header-sub">· Gộp file Excel trực tuyến</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="hero">
+    <h1>Gộp nhiều file Excel<br><span>thành một — ngay trong trình duyệt</span></h1>
+    <p>Upload nhiều file .xlsx cùng cấu trúc, chọn tùy chọn gộp và tải về tức thì.</p>
+  </div>
+
+  <main>
+
+    <div class="section-title">1. Tải file lên</div>
+
+    <div class="drop-zone" id="dropZone">
+      <input type="file" id="fileInput" multiple accept=".xlsx,.xls,.csv" />
+      <div class="drop-icon">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+          <path d="M12 16V8m0 0l-3 3m3-3l3 3" stroke="#22c27a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M3 15v2a4 4 0 004 4h10a4 4 0 004-4v-2" stroke="#9ba3b0" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <h3>Kéo & thả file vào đây</h3>
+      <p>hoặc <strong>nhấn để chọn file</strong> · Hỗ trợ .xlsx, .xls, .csv · Không giới hạn số lượng</p>
+    </div>
+
+    <div id="fileList" class="file-list"></div>
+
+    <div id="statsSection" style="display:none">
+      <hr />
+      <div class="section-title">2. Thống kê</div>
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-label">Số file</div>
+          <div class="stat-value green" id="statFiles">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Tổng dòng dữ liệu</div>
+          <div class="stat-value" id="statRows">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Cột phát hiện</div>
+          <div class="stat-value" id="statCols">0</div>
+        </div>
+      </div>
+
+      <hr />
+      <div class="section-title">3. Tùy chọn gộp</div>
+
+      <div class="options-bar" id="optionsBar">
+        <label class="option-chip checked" id="chip-header">
+          <input type="checkbox" id="opt-header" checked />
+          <div class="dot"></div>
+          Giữ hàng tiêu đề (chỉ lấy 1 lần)
+        </label>
+        <label class="option-chip" id="chip-sheet">
+          <input type="checkbox" id="opt-sheet" />
+          <div class="dot"></div>
+          Thêm cột "Tên file nguồn"
+        </label>
+        <label class="option-chip" id="chip-sort">
+          <input type="checkbox" id="opt-sort" />
+          <div class="dot"></div>
+          Giữ thứ tự file đã upload
+        </label>
+      </div>
+
+      <div class="sheet-input-row">
+        <label for="sheetName">Tên sheet kết quả:</label>
+        <input type="text" id="sheetName" value="Merged Data" maxlength="31" placeholder="Merged Data" />
+      </div>
+
+      <div class="action-row">
+        <button class="btn btn-primary" id="mergeBtn">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <path d="M2 8h12M8 2l6 6-6 6" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          Gộp & Tải xuống
+        </button>
+        <button class="btn btn-secondary" id="clearBtn">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <path d="M2 2l12 12M14 2L2 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          Xoá tất cả
+        </button>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Overlay -->
+  <div id="overlay">
+    <div class="big-spinner"></div>
+    <div id="overlay-text">Đang gộp file…</div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast"></div>
+
+  <script>
+    const fileInput = document.getElementById('fileInput');
+    const dropZone = document.getElementById('dropZone');
+    const fileListEl = document.getElementById('fileList');
+    const statsSection = document.getElementById('statsSection');
+    const mergeBtn = document.getElementById('mergeBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const toast = document.getElementById('toast');
+    const overlay = document.getElementById('overlay');
+
+    let files = []; // {file, name, rows, cols, data, headers, status}
+
+    // Drag & drop
+    dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+    dropZone.addEventListener('drop', e => {
+      e.preventDefault();
+      dropZone.classList.remove('drag-over');
+      handleFiles([...e.dataTransfer.files]);
+    });
+    fileInput.addEventListener('change', () => { handleFiles([...fileInput.files]); fileInput.value = ''; });
+
+    // Option chips
+    document.querySelectorAll('.option-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        const cb = chip.querySelector('input[type="checkbox"]');
+        cb.checked = !cb.checked;
+        chip.classList.toggle('checked', cb.checked);
+      });
+    });
+
+    function handleFiles(newFiles) {
+      const validExts = ['.xlsx', '.xls', '.csv'];
+      const valid = newFiles.filter(f => validExts.some(ext => f.name.toLowerCase().endsWith(ext)));
+      const invalid = newFiles.length - valid.length;
+      if (invalid > 0) showToast(`Bỏ qua ${invalid} file không hợp lệ (chỉ nhận .xlsx, .xls, .csv)`, 'error');
+      valid.forEach(readFile);
+    }
+
+    function readFile(file) {
+      const id = Date.now() + Math.random();
+      const entry = { id, file, name: file.name, rows: 0, cols: 0, headers: [], data: [], status: 'loading' };
+      files.push(entry);
+      renderFileCard(entry);
+
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const workbook = XLSX.read(e.target.result, { type: 'array' });
+          const sheet = workbook.Sheets[workbook.SheetNames[0]];
+          const json = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+
+          if (json.length === 0) throw new Error('File rỗng');
+
+          entry.headers = json[0];
+          entry.data = json.slice(1).filter(row => row.some(cell => cell !== ''));
+          entry.rows = entry.data.length;
+          entry.cols = entry.headers.length;
+          entry.status = 'ready';
+        } catch (err) {
+          entry.status = 'error';
+          entry.errorMsg = err.message;
+        }
+        updateFileCard(entry);
+        updateStats();
+      };
+      reader.onerror = () => {
+        entry.status = 'error';
+        entry.errorMsg = 'Không đọc được file';
+        updateFileCard(entry);
+        updateStats();
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function renderFileCard(entry) {
+      const card = document.createElement('div');
+      card.className = 'file-card';
+      card.id = 'card-' + entry.id;
+      card.innerHTML = `
+        <div class="file-icon">📄</div>
+        <div class="file-info">
+          <div class="file-name">${escHtml(entry.name)}</div>
+          <div class="file-meta">
+            <span>${formatSize(entry.file.size)}</span>
+            <span id="meta-${entry.id}">Đang đọc...</span>
+          </div>
+          <div class="progress-bar-wrap" id="prog-${entry.id}">
+            <div class="progress-bar-fill" style="width:60%"></div>
+          </div>
+        </div>
+        <span class="file-status loading" id="status-${entry.id}">Đang tải</span>
+        <button class="file-remove" title="Xoá" onclick="removeFile(${entry.id})">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M1 1l12 12M13 1L1 13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        </button>
+      `;
+      fileListEl.appendChild(card);
+      document.getElementById('prog-' + entry.id).style.display = 'block';
+    }
+
+    function updateFileCard(entry) {
+      const statusEl = document.getElementById('status-' + entry.id);
+      const metaEl = document.getElementById('meta-' + entry.id);
+      const progEl = document.getElementById('prog-' + entry.id);
+      if (!statusEl) return;
+
+      progEl.style.display = 'none';
+
+      if (entry.status === 'ready') {
+        statusEl.className = 'file-status ready';
+        statusEl.textContent = 'Sẵn sàng';
+        metaEl.textContent = `${entry.rows.toLocaleString()} dòng · ${entry.cols} cột`;
+      } else {
+        statusEl.className = 'file-status error';
+        statusEl.textContent = 'Lỗi';
+        metaEl.textContent = entry.errorMsg || 'Không hợp lệ';
+      }
+    }
+
+    function removeFile(id) {
+      files = files.filter(f => f.id !== id);
+      const card = document.getElementById('card-' + id);
+      if (card) { card.style.opacity = '0'; card.style.transform = 'translateX(12px)'; card.style.transition = 'all 0.2s'; setTimeout(() => card.remove(), 200); }
+      setTimeout(updateStats, 210);
+    }
+
+    function updateStats() {
+      const ready = files.filter(f => f.status === 'ready');
+      const totalRows = ready.reduce((s, f) => s + f.rows, 0);
+      const maxCols = ready.length ? Math.max(...ready.map(f => f.cols)) : 0;
+
+      document.getElementById('statFiles').textContent = ready.length;
+      document.getElementById('statRows').textContent = totalRows.toLocaleString();
+      document.getElementById('statCols').textContent = maxCols;
+
+      statsSection.style.display = files.length ? 'block' : 'none';
+      mergeBtn.disabled = ready.length < 1;
+    }
+
+    mergeBtn.addEventListener('click', async () => {
+      const ready = files.filter(f => f.status === 'ready');
+      if (!ready.length) return;
+
+      const keepHeader = document.getElementById('opt-header').checked;
+      const addSource = document.getElementById('opt-sheet').checked;
+      const sheetName = (document.getElementById('sheetName').value || 'Merged Data').substring(0, 31);
+
+      overlay.classList.add('show');
+      document.getElementById('overlay-text').textContent = 'Đang gộp ' + ready.length + ' file…';
+
+      await new Promise(r => setTimeout(r, 50));
+
+      try {
+        let merged = [];
+        let headerRow = null;
+
+        ready.forEach((entry, idx) => {
+          if (idx === 0 && keepHeader) {
+            headerRow = addSource ? [...entry.headers, 'Nguồn file'] : [...entry.headers];
+          }
+          const rows = entry.data.map(row => {
+            const r = [...row];
+            if (addSource) r.push(entry.name);
+            return r;
+          });
+          merged.push(...rows);
+        });
+
+        const finalData = keepHeader && headerRow ? [headerRow, ...merged] : merged;
+
+        const wb = XLSX.utils.book_new();
+        const ws = XLSX.utils.aoa_to_sheet(finalData);
+
+        // Style header row width
+        ws['!cols'] = headerRow
+          ? headerRow.map(h => ({ wch: Math.max(12, String(h).length + 4) }))
+          : [];
+
+        XLSX.utils.book_append_sheet(wb, ws, sheetName);
+
+        const ts = new Date().toISOString().slice(0,10);
+        XLSX.writeFile(wb, `merged_${ts}.xlsx`);
+
+        overlay.classList.remove('show');
+        showToast(`✓ Đã gộp ${ready.length} file · ${merged.length.toLocaleString()} dòng dữ liệu`, 'success');
+      } catch (err) {
+        overlay.classList.remove('show');
+        showToast('Lỗi khi gộp: ' + err.message, 'error');
+      }
+    });
+
+    clearBtn.addEventListener('click', () => {
+      files = [];
+      fileListEl.innerHTML = '';
+      updateStats();
+      showToast('Đã xoá tất cả file', 'info');
+    });
+
+    function showToast(msg, type = 'success') {
+      toast.textContent = msg;
+      toast.className = type;
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => { toast.className = ''; }, 3500);
+    }
+
+    function formatSize(bytes) {
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+    }
+
+    function escHtml(str) {
+      return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+  </script>
+</body>
+</html>
